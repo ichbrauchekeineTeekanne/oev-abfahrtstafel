@@ -1,0 +1,478 @@
+/* =========================================================
+   DESIGN-ENTSCHEIDUNGEN (einmal festgelegt, überall verwendet)
+   - Die ganze Seite sieht aus wie das Gehäuse einer LED-Anzeige an der Haltestelle
+   - Farben: 1 Akzent (LED-Orange), Grautöne fürs Gehäuse, Gelb nur für Verspätung,
+     Rot nur für Fehler. Jede Farbe hat also eine feste Bedeutung
+   - Schriften: Doto (nur für die LEDs) und Atkinson Hyperlegible Next (für alles andere)
+   - Ecken: fast eckig (3px), keine Schatten, kein Leuchten → wirkt wie ein Gerät, nicht wie eine App-Vorlage
+   - Mobile first: zuerst fürs Handy gestaltet, ab 640px mehr Platz
+   ========================================================= */
+
+/* Eigene Schriftdateien statt Google Fonts (schneller und keine Daten an Google).
+   font-display: swap = zuerst die Ersatzschrift zeigen, dann tauschen, wenn die Datei da ist */
+@font-face { font-family: "Doto"; src: url("../fonts/doto-900.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../fonts/atkinson-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../fonts/atkinson-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+:root {
+  /* Hintergrund: überall das gleiche Schwarz wie die LED-Fläche.
+     Bereiche werden nur mit feinen grauen Linien getrennt, nicht mit Grauflächen */
+  --hintergrund: #0d0e0f;
+  --linie: #3a3d40;          /* Rahmen und Trennlinien */
+  --led-aus: #1c1e20;        /* Farbe der "ausgeschalteten" LED-Punkte */
+
+  /* Text */
+  --text: #f2f2ef;
+  --text-leise: #a3a7ab;
+
+  /* Bedeutungsfarben */
+  --led: #ff8a3c;            /* LED-Orange = Akzentfarbe */
+  --verspaetung: #ffd54a;    /* nur für Verspätungen */
+  --fehler: #ff6b5b;         /* nur für Fehler */
+
+  --ecke: 3px;
+  --schrift: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+  --schrift-led: "Doto", "Courier New", monospace;
+
+  color-scheme: dark;        /* Browser-Elemente (Scrollbar, Select) auch dunkel */
+}
+
+* { box-sizing: border-box; }   /* Padding wird in die Breite eingerechnet */
+
+/* Grundfarben und Schrift für die ganze Seite */
+body {
+  margin: 0;
+  background: var(--hintergrund);
+  color: var(--text);
+  font-family: var(--schrift);
+  line-height: 1.45;
+}
+
+.geraet {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px 40px;
+}
+
+/* ---------- Kopfzeile ---------- */
+.kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--linie);
+}
+h1 { margin: 0; font-size: 1.6rem; font-weight: 700; }
+.uhr {
+  font-family: var(--schrift-led);
+  font-weight: 900;
+  font-size: 1.6rem;
+  color: var(--led);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Suchformular ---------- */
+.suche { margin-top: 16px; }
+
+label { display: block; font-weight: 700; margin-bottom: 6px; }
+
+/* Eingabefeld, Standort und Anzeigen-Button in einer Zeile */
+.such-zeile { display: flex; gap: 6px; }
+
+input[type="text"], select {
+  font: inherit;
+  color: var(--text);
+  background: var(--hintergrund);
+  border: 2px solid var(--linie);
+  border-radius: var(--ecke);
+  padding: 12px;
+  min-height: 48px;          /* mind. 48px hoch: gut mit dem Finger zu treffen */
+}
+input[type="text"] { flex: 1; min-width: 0; font-size: 1.1rem; }
+input::placeholder { color: #8f9499; }  /* genug Kontrast auf Schwarz */
+
+/* Fehlerhaftes Feld: roter Rahmen (aria-invalid wird im JavaScript gesetzt) */
+input[aria-invalid="true"] { border-color: var(--fehler); }
+
+button { font: inherit; cursor: pointer; border-radius: var(--ecke); }
+
+.icon-btn {
+  width: 48px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: var(--hintergrund);
+  border: 2px solid var(--linie);
+}
+.icon-btn:hover { border-color: var(--text-leise); }
+
+/* Der Haupt-Button ist der einzige Ort mit der Akzentfarbe als Fläche */
+.los-btn {
+  flex: none;
+  padding: 0 16px;
+  font-weight: 700;
+  color: #1a1a1a;
+  background: var(--led);
+  border: 0;
+}
+.los-btn:hover { background: #ffa264; }
+
+/* Sichtbarer Fokus für Tastaturbenutzer (Barrierefreiheit) */
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.hinweis { margin: 6px 0 0; font-size: .85rem; color: var(--text-leise); }
+
+/* Fehlermeldung. Wenn leer, wird sie ausgeblendet. Links ein roter Balken als Markierung */
+.fehler {
+  margin: 8px 0 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--fehler);
+  color: var(--fehler);
+  font-weight: 700;
+  font-size: .95rem;
+}
+.fehler:empty { display: none; }
+
+/* ---------- Filter (aufklappbar) ---------- */
+.filter {
+  margin-top: 12px;
+  border-top: 1px solid var(--linie);
+  border-bottom: 1px solid var(--linie);
+}
+.filter summary {
+  padding: 12px 0;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;          /* Standard-Dreieck entfernen */
+  display: flex;
+  justify-content: space-between;
+}
+.filter summary::-webkit-details-marker { display: none; }
+/* Eigenes + / – rechts, je nachdem ob offen oder zu */
+.filter summary::after { content: "+"; color: var(--text-leise); font-size: 1.3rem; line-height: 1; }
+.filter[open] summary::after { content: "–"; }
+
+fieldset { border: 0; margin: 0; padding: 0; }
+legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+
+/* Checkboxen als Schalter: Die echte Checkbox ist unsichtbar, aber noch da
+   (wichtig, damit Tastatur und Screenreader funktionieren) */
+.schalter-gruppe { display: flex; gap: 6px; }
+.schalter { flex: 1; margin: 0; position: relative; }
+.schalter input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.schalter span {
+  display: block;
+  text-align: center;
+  padding: 11px 6px;
+  border: 2px solid var(--linie);
+  border-radius: var(--ecke);
+  color: var(--text-leise);
+  font-weight: 700;
+}
+/* Angehakt: Rahmen und Text in LED-Orange */
+.schalter input:checked + span { border-color: var(--led); color: var(--led); }
+/* Fokus der unsichtbaren Checkbox auf den sichtbaren Schalter übertragen */
+.schalter input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 2px; }
+
+.anzahl-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0;
+}
+.anzahl-zeile label { margin: 0; }
+select { min-width: 90px; }
+
+/* ---------- Statusmeldung (Laden / API-Fehler) ---------- */
+#status { margin: 14px 0 0; font-weight: 700; }
+#status:empty { display: none; }
+#status.laden { color: var(--text-leise); }
+#status.fehler-box {
+  color: var(--fehler);
+  padding-left: 10px;
+  border-left: 3px solid var(--fehler);
+}
+
+/* =========================================================
+   LED-ANZEIGETAFEL
+   ========================================================= */
+.tafel { margin-top: 20px; }
+
+.station { margin: 0 0 10px; font-size: 1.25rem; font-weight: 700; }
+
+/* Raster mit 3 Spalten: Linie | Ziel | Abfahrt.
+   - max-content: Linie und Abfahrt werden so breit wie der längste Eintrag
+   - minmax(0, 1fr): Das Ziel bekommt den Rest und darf schmaler werden (dann "…")
+   Die Überschrift, die LED-Fläche und jede Zeile übernehmen diese Spalten mit "subgrid".
+   Darum stehen alle Spalten genau untereinander, egal welche Schrift geladen ist */
+.tafel-raster {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  column-gap: .7rem;
+}
+.tafel-zeile,
+.led {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+
+/* Spaltentitel weiss mit dem senkrechten Strich links (wie auf dem Foto) */
+.spalten {
+  padding: 0 12px 6px;
+  font-weight: 700;
+}
+.spalten span:last-child { justify-self: end; } /* "Abfahrt" rechtsbündig wie die Zeiten */
+.spalten span {
+  border-left: 2px solid var(--text);
+  padding-left: 5px;
+  line-height: 1.1;
+}
+
+/* Das LED-Panel: Punktraster im Hintergrund, damit es wie viele ausgeschaltete LEDs aussieht.
+   Eine eigene Hintergrundfarbe braucht es nicht, die Seite ist schon gleich schwarz */
+.led {
+  align-content: start;      /* Zeilen oben beginnen, nicht über die ganze Höhe verteilen */
+  list-style: none;
+  margin: 0;
+  padding: 8px 12px;
+  min-height: 140px;
+  background-image: radial-gradient(var(--led-aus) 1.1px, transparent 1.5px);
+  background-size: 5px 5px;
+  border: 1px solid var(--linie);
+  border-radius: var(--ecke);
+}
+
+.led li {
+  font-family: var(--schrift-led);
+  font-weight: 900;
+  font-size: 1.45rem;
+  line-height: 1.35;
+  color: var(--led);
+}
+
+/* Langer Zielname wird mit "…" abgeschnitten, statt umzubrechen */
+.led .ziel {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.led .zeit { text-align: right; white-space: nowrap; }
+
+/* Bei Abfahrt "jetzt" blinkt ein Punkt, wie an der echten Tafel */
+.led .jetzt { animation: blinken 1s steps(1) infinite; }
+@keyframes blinken { 50% { opacity: 0; } }
+
+/* Verspätung klein in Gelb hinter der Zeit */
+.led .verspaetung { font-size: .6em; color: var(--verspaetung); margin-left: .15em; vertical-align: super; }
+
+/* Text in der leeren Tafel (z.B. "KEINE DATEN") geht über alle 3 Spalten */
+.led li.leer { grid-column: 1 / -1; display: block; font-size: 1.3rem; }  /* block: kein Spalten-Raster, Text bleibt zusammen */
+
+/* Text nur für Screenreader: unsichtbar, aber wird vorgelesen */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.stand { margin: 8px 0 0; font-size: .85rem; color: var(--text-leise); }
+
+
+/* ---------- Verlauf ---------- */
+.verlauf { margin-top: 24px; }
+.verlauf h2 { font-size: 1rem; margin: 0 0 8px; color: var(--text-leise); }
+#verlauf-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+#verlauf-liste:empty::after { content: "Noch keine Suche."; color: var(--text-leise); font-size: .9rem; }
+#verlauf-liste button {
+  min-height: 40px;
+  padding: 6px 12px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--linie);
+}
+#verlauf-liste button:hover { border-color: var(--text-leise); }
+
+footer {
+  margin-top: 32px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linie);
+  font-size: .8rem;
+  color: var(--text-leise);
+}
+footer a { color: inherit; }
+
+/* =========================================================
+   GRÖSSERE BILDSCHIRME (Tablet / Desktop)
+   ========================================================= */
+@media (min-width: 640px) {
+  .geraet { padding-top: 32px; }
+  h1 { font-size: 2rem; }
+  .uhr { font-size: 2rem; }
+  .tafel-raster { column-gap: 1.2rem; }
+  .led { padding: 12px 16px; }
+  .spalten { padding: 0 16px 6px; font-size: 1.1rem; }
+  .led li { font-size: 2.2rem; }
+}
+
+
+/* =========================================================
+   KOMPONENTEN (E6) UND ANIMATIONEN (E8)
+   ========================================================= */
+
+/* ---------- Accordion (Filter): Inhalt gleitet beim Öffnen sanft herein ---------- */
+.filter[open] > :not(summary) { animation: einblenden .25s ease-out; }
+
+/* Eine Animation für alles, was erscheint: von leicht unten und durchsichtig → an den Platz */
+@keyframes einblenden {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- LED-Zeilen: Jede Zeile ist ein Button (für das Modal) ---------- */
+.led li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.zeile-btn {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  /* Button-Aussehen des Browsers entfernen, damit es wie eine LED-Zeile aussieht */
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.zeile-btn:hover { background: #1a1b1d; }
+
+/* Die Zeilen leuchten nacheinander auf. --nr setzt das JavaScript (0, 1, 2 …) */
+.led li.neu { animation: einblenden .3s ease-out both; animation-delay: calc(var(--nr) * 40ms); }
+
+/* Ladeanzeige in der Tafel: drei Punkte leuchten nacheinander auf */
+.laedt span { animation: blinken 1.2s steps(1) infinite; }
+.laedt span:nth-child(2) { animation-delay: .4s; }
+.laedt span:nth-child(3) { animation-delay: .8s; }
+
+/* ---------- Tooltip ---------- */
+.tooltip-box { position: relative; display: flex; }  /* Bezugspunkt für den Tooltip */
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);    /* über dem Button */
+  right: 0;
+  width: max-content;
+  max-width: 240px;
+  padding: 8px 10px;
+  font-size: .85rem;
+  font-weight: 400;
+  color: var(--hintergrund);
+  background: var(--text);
+  border-radius: var(--ecke);
+  z-index: 10;
+  /* Versteckt, aber mit Übergang, damit er sanft erscheint */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .15s, visibility .15s;
+}
+/* Legende-Tooltip: hängt an der ganzen Zeile statt am kleinen Button,
+   sonst ragt er auf dem Handy über den rechten Rand hinaus (im UI-Test gefunden) */
+.station-zeile { position: relative; }
+.station-zeile .tooltip-box { position: static; }
+.tooltip-rechts { left: 0; right: 0; width: auto; max-width: none; }
+/* Anzeigen bei Maus darüber (hover) oder Tastatur-Fokus (focus-within) */
+.tooltip-box:hover .tooltip,
+.tooltip-box:focus-within .tooltip { opacity: 1; visibility: visible; }
+/* Mit Esc versteckt (Klasse setzt das JavaScript) */
+.tooltip-box.zu .tooltip { opacity: 0; visibility: hidden; }
+
+.station-zeile { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.station-zeile .station { margin: 0; }
+.info-btn {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  font-weight: 700;
+  color: var(--text-leise);
+  background: none;
+  border: 2px solid var(--linie);
+  border-radius: 50%;
+}
+.info-btn:hover { color: var(--text); border-color: var(--text-leise); }
+
+/* ---------- Modal ---------- */
+.modal {
+  width: min(92vw, 420px);
+  padding: 20px;
+  color: var(--text);
+  background: var(--hintergrund);
+  border: 1px solid var(--linie);
+  border-radius: var(--ecke);
+}
+/* Der abgedunkelte Hintergrund hinter dem Modal */
+.modal::backdrop { background: rgb(0 0 0 / .7); }
+/* Öffnen: gleiche Animation wie überall */
+.modal[open] { animation: einblenden .2s ease-out; }
+/* Schliessen: die Klasse "schliesst" setzt das JavaScript, nach der Animation wird das Modal zugemacht */
+.modal.schliesst { animation: ausblenden .15s ease-in forwards; }
+@keyframes ausblenden { to { opacity: 0; transform: translateY(8px); } }
+
+.modal-led {
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  font-family: var(--schrift-led);
+  font-weight: 900;
+  font-size: 1.4rem;
+  color: var(--led);
+  background-image: radial-gradient(var(--led-aus) 1.1px, transparent 1.5px);
+  background-size: 5px 5px;
+  border: 1px solid var(--linie);
+}
+.modal-liste { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0 0 18px; }
+.modal-liste dt { color: var(--text-leise); }
+.modal-liste dd { margin: 0; font-weight: 700; }
+.modal-zu { width: 100%; min-height: 48px; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 20px);   /* Startposition: etwas tiefer */
+  padding: 12px 18px;
+  font-weight: 700;
+  color: var(--hintergrund);
+  background: var(--text);
+  border-radius: var(--ecke);
+  opacity: 0;
+  pointer-events: none;   /* unsichtbar = nicht anklickbar */
+  transition: opacity .2s, transform .2s;
+}
+/* Sichtbar: gleitet nach oben an ihren Platz */
+.toast.sichtbar { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Verlauf: Löschen ---------- */
+.verlauf-kopf { display: flex; justify-content: space-between; align-items: baseline; }
+.text-btn { padding: 4px 0; color: var(--text-leise); background: none; border: 0; text-decoration: underline; }
+.text-btn:hover { color: var(--text); }
+#verlauf-liste li { display: flex; }
+#verlauf-liste .entfernen { border-left: 0; color: var(--text-leise); padding: 6px 10px; }
+
+/* ---------- Sehr kleine Handys (unter 360px): Suchfeld bekommt eine eigene Zeile ---------- */
+@media (max-width: 359px) {
+  .such-zeile { flex-wrap: wrap; }
+  #haltestelle { flex-basis: 100%; }
+  .los-btn { flex: 1; min-height: 48px; }
+  .led li { font-size: 1.2rem; }
+}
+
+/* Wer "Bewegung reduzieren" eingestellt hat, bekommt keine Animationen */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, .modal::backdrop { animation: none !important; transition: none !important; }
+}

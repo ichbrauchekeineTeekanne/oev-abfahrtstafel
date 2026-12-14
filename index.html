@@ -1,0 +1,169 @@
+<!doctype html>
+<!-- lang="de-CH": Sprache für Screenreader und Browser (Silbentrennung, Vorlesen) -->
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <!-- Damit die Seite auf dem Handy richtig skaliert wird -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Farbe der Browserleiste auf dem Handy (gleich wie der Hintergrund) -->
+  <meta name="theme-color" content="#0d0e0f">
+  <title>Abfahrten · ÖV Live</title>
+  <!-- SEO: Kurzbeschreibung, die Google in den Suchergebnissen anzeigt -->
+  <meta name="description" content="Live-Abfahrtstafel für Tram, Bus und Zug in der Schweiz. Haltestelle eingeben und die nächsten Abfahrten sehen, wie auf der LED-Anzeige.">
+  <!-- Kleines Icon im Browser-Tab (ein orange LED-Punkt), direkt im HTML, ohne eigene Datei -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Ccircle%20cx='8'%20cy='8'%20r='6'%20fill='%23ff8a3c'/%3E%3C/svg%3E">
+
+  <!-- Die LED-Schrift wird sofort gebraucht, darum lädt der Browser sie schon früh vor -->
+  <link rel="preload" href="fonts/doto-900.woff2" as="font" type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="css/style.css">
+  <!-- defer: Das Script wird erst ausgeführt, wenn das HTML fertig geladen ist -->
+  <script src="js/script.js" defer></script>
+</head>
+<body>
+  <main class="geraet">
+
+    <!-- Kopfzeile wie auf dem Anzeigegerät: Titel links, Uhr rechts -->
+    <header class="kopf">
+      <h1>Abfahrten</h1>
+      <span id="uhr" class="uhr">--:--</span>
+    </header>
+
+    <!-- ===================== FORMULAR (K1) ===================== -->
+    <!-- novalidate: Die Browser-Standardmeldungen ausschalten, damit meine eigenen Meldungen angezeigt werden -->
+    <form id="suche" class="suche" novalidate>
+
+      <!-- label for="haltestelle" verbindet die Beschriftung mit dem Eingabefeld -->
+      <label for="haltestelle">Haltestelle</label>
+      <div class="such-zeile">
+        <input
+          id="haltestelle"
+          name="haltestelle"
+          type="text"
+          list="vorschlaege"
+          placeholder="z.B. Liestal"
+          autocomplete="off"
+          enterkeyhint="search"
+          required
+          minlength="2"
+          maxlength="60"
+          aria-describedby="haltestelle-hinweis haltestelle-fehler">
+
+        <!-- KOMPONENTE TOOLTIP (E6): Der Button und sein Tooltip stehen zusammen in einem Container.
+             aria-describedby verbindet den Button mit dem Tooltip-Text (Screenreader lesen ihn vor) -->
+        <span class="tooltip-box">
+          <button type="button" id="standort" class="icon-btn" aria-label="In der Nähe" aria-describedby="tip-standort">
+            <!-- SVG-Icon (Fadenkreuz). aria-hidden, weil der Button schon ein aria-label hat -->
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+              <circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+            </svg>
+          </button>
+          <span id="tip-standort" class="tooltip" role="tooltip">Haltestelle in meiner Nähe suchen</span>
+        </span>
+
+        <button type="submit" class="los-btn">Anzeigen</button>
+      </div>
+
+      <!-- datalist: Vorschläge, die beim Tippen unter dem Feld erscheinen (werden per API geladen) -->
+      <datalist id="vorschlaege"></datalist>
+
+      <!-- Hinweis, in welcher Form die Eingabe erwartet wird -->
+      <p id="haltestelle-hinweis" class="hinweis">Mindestens 2 Zeichen: Buchstaben, Zahlen, Leerzeichen und , . - ' ( )</p>
+      <!-- Hier erscheint die Fehlermeldung. aria-live liest die Meldung bei einer Änderung automatisch vor -->
+      <p id="haltestelle-fehler" class="fehler" aria-live="polite"></p>
+
+      <!-- KOMPONENTE ACCORDION (E6): details/summary klappt auf und zu, ganz ohne JavaScript.
+           Der Filter ist eingeklappt, damit auf dem Handy die Tafel schneller sichtbar ist -->
+      <details class="filter">
+        <summary>Filter</summary>
+
+        <!-- fieldset + legend gruppieren zusammengehörende Felder (wichtig für Screenreader) -->
+        <fieldset>
+          <legend>Verkehrsmittel</legend>
+          <!-- Checkboxen: Mehrfachauswahl möglich. Sie werden im CSS als Schalter dargestellt -->
+          <div class="schalter-gruppe">
+            <label class="schalter"><input type="checkbox" name="typ" value="tram" checked><span>Tram</span></label>
+            <label class="schalter"><input type="checkbox" name="typ" value="bus" checked><span>Bus</span></label>
+            <label class="schalter"><input type="checkbox" name="typ" value="zug" checked><span>Zug</span></label>
+          </div>
+          <p id="typ-fehler" class="fehler" aria-live="polite"></p>
+        </fieldset>
+
+        <!-- select: Auswahl aus festen Werten -->
+        <div class="anzahl-zeile">
+          <label for="anzahl">Anzahl Abfahrten</label>
+          <select id="anzahl" name="anzahl">
+            <option value="5">5</option>
+            <option value="8" selected>8</option>
+            <option value="12">12</option>
+            <option value="20">20</option>
+          </select>
+        </div>
+      </details>
+    </form>
+
+    <!-- Allgemeine Statusmeldung (Laden, Fehler der API). role="status" = für Screenreader -->
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <!-- ===================== ANZEIGETAFEL (K4) ===================== -->
+    <section class="tafel" aria-labelledby="tafel-titel">
+      <div class="station-zeile">
+        <h2 id="tafel-titel" class="station">Keine Haltestelle gewählt</h2>
+        <!-- Zweiter Tooltip: erklärt die Zeichen auf der Tafel -->
+        <span class="tooltip-box">
+          <button type="button" class="info-btn" aria-label="Legende" aria-describedby="tip-legende">i</button>
+          <span id="tip-legende" class="tooltip tooltip-rechts" role="tooltip">● = fährt jetzt ab · +2 = 2 Min. Verspätung · Tippe auf eine Abfahrt für Details</span>
+        </span>
+      </div>
+
+      <!-- Raster: Überschrift und LED-Zeilen teilen sich die gleichen 3 Spalten (CSS subgrid).
+           So stehen die Spalten immer genau untereinander, egal wie breit die Schrift ist -->
+      <div class="tafel-raster">
+        <!-- Spaltenüberschriften wie auf der echten Anzeige -->
+        <div class="tafel-zeile spalten" aria-hidden="true">
+          <span>Linie</span>
+          <span>Ziel</span>
+          <span>Abfahrt</span>
+        </div>
+
+        <!-- Hier werden die Abfahrten mit JavaScript eingefügt -->
+        <ol id="abfahrten" class="led" aria-label="Nächste Abfahrten"></ol>
+      </div>
+
+      <p class="stand">Aktualisiert alle 30 s · <span id="aktualisiert">–</span></p>
+    </section>
+
+    <!-- Zuletzt gesuchte Haltestellen (aus localStorage) -->
+    <section class="verlauf" aria-labelledby="verlauf-titel">
+      <div class="verlauf-kopf">
+        <h2 id="verlauf-titel">Zuletzt</h2>
+        <!-- Löscht den ganzen Verlauf aus dem localStorage (E9: Daten löschen) -->
+        <button type="button" id="verlauf-loeschen" class="text-btn" hidden>Alle löschen</button>
+      </div>
+      <ul id="verlauf-liste"></ul>
+    </section>
+
+    <!-- KOMPONENTE MODAL (E6): <dialog> ist das HTML-Element für Dialogfenster.
+         Mit showModal() wird der Rest der Seite gesperrt, die Esc-Taste schliesst es,
+         und der Fokus bleibt im Fenster (das macht der Browser automatisch) -->
+    <dialog id="details" class="modal" aria-labelledby="details-titel">
+      <p id="details-titel" class="modal-led"></p>
+      <!-- dl = Liste aus Begriff (dt) und Wert (dd) -->
+      <dl class="modal-liste">
+        <dt>Abfahrt laut Fahrplan</dt><dd id="d-plan"></dd>
+        <dt>Abfahrt erwartet</dt><dd id="d-echt"></dd>
+        <dt>Gleis / Kante</dt><dd id="d-kante"></dd>
+        <dt>Betreiber</dt><dd id="d-betreiber"></dd>
+      </dl>
+      <button type="button" id="details-zu" class="los-btn modal-zu">Schliessen</button>
+    </dialog>
+
+    <!-- KOMPONENTE TOAST (E6): kurze Meldung unten, verschwindet nach 3 Sekunden von selbst.
+         role="status": Screenreader lesen die Meldung vor, ohne den Benutzer zu unterbrechen.
+         aria-atomic="true": immer die ganze Meldung vorlesen (Tipp aus der Bootstrap-Doku) -->
+    <div id="toast" class="toast" role="status" aria-atomic="true"></div>
+
+    <footer>Daten: <a href="https://transport.opendata.ch" target="_blank" rel="noopener">transport.opendata.ch</a> · M291 · Benjamin Densham</footer>
+  </main>
+</body>
+</html>
