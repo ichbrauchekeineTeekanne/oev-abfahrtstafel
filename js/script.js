@@ -293,12 +293,12 @@ standortButton.addEventListener('click', () => {
    3. DATEN AUFBEREITEN (K4)
    ========================================================== */
 
-// Ordnet die Kategorie aus der API (z.B. "T", "B", "S", "IR") einem meiner Filter zu
+// Ordnet die Kategorie aus der API einem meiner Filter zu.
+// Mit echten Daten getestet (Basel, Liestal, Bern, Zürich): Tram = "T", Bus = "B"
 function typVon(kategorie) {
-  const k = (kategorie || '').toUpperCase();
-  if (k === 'T' || k === 'TRAM') return 'tram';
-  if (['B', 'BUS', 'NFB', 'KB', 'EXB', 'NFO'].includes(k)) return 'bus';
-  return 'zug';  // alles andere (S, R, RE, IR, IC, EC ...) zähle ich zu den Zügen
+  if (kategorie === 'T') return 'tram';
+  if (kategorie === 'B') return 'bus';
+  return 'zug';  // alles andere (S, IR, IC, EC ...) zähle ich zu den Zügen
 }
 
 // Bestimmt die Linienbezeichnung, die auf der Tafel steht
