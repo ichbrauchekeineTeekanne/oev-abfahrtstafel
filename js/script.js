@@ -468,6 +468,12 @@ function oeffneDetails(a) {
 
 // MODAL schliessen: zuerst die Ausblend-Animation abspielen, danach wirklich schliessen
 function schliesseDetails() {
+  // Bei "Bewegung reduzieren" gibt es keine Animation, also auch kein "animationend".
+  // Dann sofort schliessen, sonst bliebe das Fenster offen (Fehler aus dem Test gefunden)
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    details.close();
+    return;
+  }
   details.classList.add('schliesst');
   details.addEventListener('animationend', () => {
     details.classList.remove('schliesst');
